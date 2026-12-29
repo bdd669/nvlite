@@ -25,12 +25,12 @@ unaltered, signed binary from NVIDIA's own package.
 
 1. Drag the official NVIDIA driver `.exe` onto `NVLITE.bat`
 2. Wait a minute or two
-3. Open the folder it created (`621.40-Desktop-Win11` or similar)
+3. Open the folder it created (`621.40-Desktop-Win11`, or `621.40-Studio-Desktop-Win11` for `-nsd-` Studio packages)
 4. Run `Setup.exe` inside it
 
-Step 4 also has a shortcut: right-click `Install_Silent.bat` and run as administrator. Same
-result, no clicking, but if something goes wrong you only get an exit code instead of a
-dialog. I usually just use `Setup.exe`.
+Step 4 also has an optional script, `Install_Silent.bat` (right-click, run as administrator),
+but it has not been tested. When it goes wrong you only get an exit code and no dialog, so
+sticking to `Setup.exe` is recommended.
 
 You need one of these installed, because the driver package is a 7-Zip self-extractor:
 
@@ -40,7 +40,8 @@ You need one of these installed, because the driver package is a 7-Zip self-extr
 - **WinRAR** — `WinRAR.exe`
 
 Only the command-line versions work. Windows' built-in "Extract All" cannot read this format.
-The script searches the script's own folder, then common install locations, then `PATH`.
+The script searches common install locations first, then the script's own folder, then `PATH`
+(install directories first, to avoid running a same-named file from Downloads).
 If it still can't find one, you can set `ZMANUAL` at the top of the script to a full path.
 
 ## What gets kept
@@ -133,9 +134,9 @@ working and games can run slower when plugged in. Use the official package inste
 
 - **Only `.exe` packages.** Not `.zip`.
 
-- **Path limitation.** The driver package path cannot contain parentheses. `for /f` parses the
-  command inside `('...')` and a `)` there breaks it. Spaces, Chinese characters, `&` and `!`
-  are fine.
+- **Path limitation.** With the default empty `DROP`, the driver package path may contain
+  parentheses. Only after you enable `DROP` can a closing paren break the `for /f` command
+  parser. Spaces, Chinese characters, `&` and `!` are fine either way.
 
 ## Tested
 

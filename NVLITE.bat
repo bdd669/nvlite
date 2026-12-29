@@ -14,7 +14,7 @@ rem   2. 括号块内绝不出现裸的 echo 路径变量，避免右括号把块截断。
 rem   3. rem 注释里不要写尖括号、竖线、和号。
 rem   4. 删除逻辑必须内联，不能提取成 call 子程序（实测会静默失效）。
 rem ============================================================
-set "TOOLV=4.4.1"
+set "TOOLV=4.4.2"
 title NVLITE v%TOOLV%
 
 rem --- 1. 取输入 ---
@@ -25,8 +25,8 @@ echo 也可以把 .exe 拖进这个窗口，然后回车。
 echo.
 set /p "P=驱动包路径: "
 rem 下面这行去掉粘贴时可能带上的引号。
-rem 加外层引号是为了路径含和号时不被当成命令分隔符。
-set "P=%P:"=%"
+rem 外层加 if defined，避免空输入时替换表达式变成字面量导致误判。
+if defined P set "P=%P:"=%"
 :havep
 if not defined P (echo [错误] 没有提供驱动包 & pause & exit /b 1)
 for %%A in ("%P%") do set "P=%%~fA"
@@ -44,11 +44,10 @@ rem 例：set "ZMANUAL=C:\Program Files\7-Zip\7z.exe"
 rem 候选文件名。同一份清单用于"脚本同目录"和"PATH 里找"
 set "ZCAND=NanaZipC.exe 7z.exe 7za.exe 7zz.exe 7zr.exe bz.exe WinRAR.exe"
 set "Z=%ZMANUAL%"
+if defined Z if not exist "%Z%" goto :badzmanual
+if defined Z if exist "%Z%\" goto :badzmanual
 
-rem 1) 脚本同目录（绿色版 / 便携版放这里最省事）
-if not defined Z for %%N in (%ZCAND%) do if not defined Z if exist "%~dp0%%N" set "Z=%~dp0%%N"
-
-rem 2) 常见安装位置
+rem 1) 常见安装位置优先（避免 Downloads 等同目录里的同名文件被误执行）
 if not defined Z for %%X in (
     "C:\Program Files\NanaZip\NanaZipC.exe"
     "%LOCALAPPDATA%\Microsoft\WindowsApps\NanaZipC.exe"
@@ -61,16 +60,27 @@ if not defined Z for %%X in (
     "C:\Program Files (x86)\WinRAR\WinRAR.exe"
 ) do if not defined Z if exist %%X set "Z=%%~X"
 
+rem 2) 脚本同目录（绿色版 / 便携版兜底）
+if not defined Z for %%N in (%ZCAND%) do if not defined Z if exist "%~dp0%%N" set "Z=%~dp0%%N"
+
 rem 3) PATH 里找
 if not defined Z for %%N in (%ZCAND%) do if not defined Z for /f "delims=" %%A in ('where %%N 2^>nul') do if not defined Z set "Z=%%A"
 
 if not defined Z goto :nozip
 
-rem 4) 按文件名判定用哪套参数
+rem 4) 按文件名判定用哪套参数（用文件名提取兼容无反斜杠和正斜杠路径）
 set "ZM=7z"
-if /i "%Z:~-7%"=="\bz.exe" set "ZM=bz"
-if /i "%Z:~-11%"=="\WinRAR.exe" set "ZM=rar"
+set "ZN="
+for %%A in ("%Z%") do set "ZN=%%~nxA"
+if /i "%ZN%"=="bz.exe" set "ZM=bz"
+if /i "%ZN%"=="WinRAR.exe" set "ZM=rar"
 goto :filever
+
+:badzmanual
+echo [错误] 脚本顶部 ZMANUAL 指定的解压器不存在或不是文件：
+echo        "%Z%"
+echo        请检查路径，或清空 ZMANUAL 让脚本自动查找。
+pause & exit /b 1
 
 :nozip
 echo [错误] 没找到可用的解压器。
@@ -100,8 +110,16 @@ for %%A in ("%P%") do set "OUTP=%%~dpA"
 set "VER=%FN%"
 for /f "delims=-" %%A in ("%FN%") do set "VER=%%A"
 set "SUF=-Desktop-Win11"
-echo "%FN%" | find /i "Notebook" >nul && set "SUF=-Laptops-Win11"
+set "ISNB=0"
+echo "%FN%" | find /i "Notebook" >nul && set "ISNB=1"
+if "%ISNB%"=="1" set "SUF=-Laptops-Win11"
+echo "%FN%" | find /i "-nsd-" >nul && set "SUF=-Studio%SUF%"
 set "OUT=%OUTP%%VER%%SUF%"
+if "%ISNB%"=="1" (
+    echo [警告] 检测到笔记本驱动包，本脚本未提取 NVPCF，
+    echo        Dynamic Boost 可能失效，建议直接使用官方完整包。
+    echo.
+)
 
 rem --- 4. 提取与删除清单（改这里就能调精简程度）---
 rem 必需：驱动本体 / 安装器 / setup 入口与配置 / 设备列表
@@ -134,8 +152,8 @@ set "DROPDIR="
 
 rem --- 5. 建输出目录。同名目录只删本工具自己生成的 ---
 if not exist "%OUT%" goto :mkout
-rem 上次 rd 可能删掉了标记文件但目录没删干净，所以再加一个备用判据
-if not exist "%OUT%\nvlite_log.txt" if not exist "%OUT%\Display.Driver\" goto :notmine
+rem 删旧目录只认 nvlite_log.txt，严格与 README 承诺一致
+if not exist "%OUT%\nvlite_log.txt" goto :notmine
 echo [提示] 上次生成的同版本目录已存在，将重建
 rd /q /s "%OUT%" >nul 2>&1
 if exist "%OUT%" (echo [错误] 旧目录删不掉，可能被资源管理器或杀软占用 & pause & exit /b 1)
@@ -158,7 +176,7 @@ pause & exit /b 1
 set "LOG=%OUT%\nvlite_log.txt"
 set "DDF=%OUT%\Display.Driver"
 >"%LOG%" echo [NVLITE v%TOOLV%] %date% %time%
->>"%LOG%" echo [ZIP] %Z% (模式 %ZM%)
+>>"%LOG%" echo [ZIP] "%Z%" (模式 %ZM%)
 >>"%LOG%" echo [REQ] %REQ% %EXTRA%
 >>"%LOG%" echo [DROP] %DROP% / %DROPDIR%
 
@@ -175,24 +193,40 @@ set "RC=%errorlevel%"
 goto :x_done
 
 :x_bz
-rem Bandizip：参数顺序不同，-y 自动覆盖，没有 -mmt
+rem Bandizip：参数顺序不同，-y 自动覆盖，没有 -mmt（未真机验证）
 "%Z%" x -y -o:"%OUT%" "%P%" %REQ% %EXTRA% >>"%LOG%" 2>&1
 set "RC=%errorlevel%"
 goto :x_done
 
 :x_rar
-rem WinRAR：目标目录放在最后且不带 -o，-ibck 让它后台运行不弹窗
-"%Z%" x -y -ibck "%P%" %REQ% %EXTRA% "%OUT%" >>"%LOG%" 2>&1
+rem WinRAR：目标目录放在最后且带末尾反斜杠，-ibck 后台运行（未真机验证，GUI 程序日志可能为空）
+"%Z%" x -y -ibck "%P%" %REQ% %EXTRA% "%OUT%\\" >>"%LOG%" 2>&1
 set "RC=%errorlevel%"
 
 :x_done
+>>"%LOG%" echo [RC] %RC%
+rem 7z 系：0 正常，1 警告（不阻塞但提示），其余视为失败
+if "%ZM%"=="7z" if "%RC%"=="1" echo [警告] 解压器返回警告码 1，请检查日志: "%LOG%"
+if "%ZM%"=="7z" if not "%RC%"=="0" if not "%RC%"=="1" goto :x_fail
+rem 非 7z 系：非 0 一律视为失败
+if not "%ZM%"=="7z" if not "%RC%"=="0" goto :x_fail
+goto :chkmiss
 
+:x_fail
+echo [错误] 解压失败，解压器退出码 %RC%，请检查日志:
+echo        "%LOG%"
+echo        常见原因：驱动包损坏/截断、磁盘空间不足、或解压器不支持该包。
+if "%ZM%"=="rar" echo        注意：WinRAR 为 GUI 程序，日志可能为空。
+pause & exit /b 1
+
+:chkmiss
 rem --- 7. 校验必需项（缺任何一项都不该继续）---
 rem 这里必须一行一个，不能塞进 for：for 的 DO 子句只解析一次，
 rem 循环里写 %MISS% 会拿到旧值，多个缺失项会互相覆盖
 set "MISS="
 if not exist "%OUT%\setup.exe" set "MISS=%MISS% setup.exe"
 if not exist "%OUT%\setup.cfg" set "MISS=%MISS% setup.cfg"
+if not exist "%OUT%\ListDevices.txt" set "MISS=%MISS% ListDevices.txt"
 if not exist "%OUT%\Display.Driver\" set "MISS=%MISS% Display.Driver\"
 if not exist "%OUT%\NVI2\" set "MISS=%MISS% NVI2\"
 if not defined MISS goto :chkdone
@@ -243,15 +277,18 @@ rem 不删这些行安装器会去找不存在的文件。
 rem 副作用：引用它们的界面文字也会被删掉，许可页可能显示不全。
 set "CFG=%OUT%\setup.cfg"
 if not exist "%CFG%" goto :cfgdone
+set "CFGZ=0"
+for %%A in ("%CFG%") do set "CFGZ=%%~zA"
 copy /y "%CFG%" "%CFG%.bak" >nul 2>&1
 findstr /v "EulaHtmlFile FunctionalConsentFile PrivacyPolicyFile" "%CFG%" > "%CFG%.tmp" 2>>"%LOG%"
 set "TMPZ=0"
 for %%A in ("%CFG%.tmp") do set "TMPZ=%%~zA"
 if not defined TMPZ set "TMPZ=0"
+>>"%LOG%" echo [CFG] 过滤前 %CFGZ% 字节，过滤后 %TMPZ% 字节
 if %TMPZ% GTR 0 goto :cfgmoved
-rem 过滤结果为空时绝不能覆盖原文件，否则 Setup.exe 直接报错
+rem 过滤后为空说明 findstr 异常或全被删掉，绝不能覆盖原文件，否则 Setup.exe 直接报错
 del /q "%CFG%.tmp" >nul 2>&1
-echo [提示] setup.cfg 无需过滤，已保留原文件
+echo [警告] setup.cfg 过滤结果为空（可能 findstr 异常），已保留原文件，详见日志
 goto :cfgdone
 
 :cfgmoved
@@ -276,7 +313,8 @@ echo ======================================================
 echo   处理完成        NVLITE v%TOOLV%
 echo   --------------------------------------------------
 echo   保存路径: "%OUT%"
-echo   装驱动  : 右键 Install_Silent.bat 以管理员运行
+echo   装驱动  : 打开目录双击 Setup.exe（已实测）
+echo             静默脚本 Install_Silent.bat（未实测，可选）
 echo   日志    : nvlite_log.txt
 echo ======================================================
 echo.
