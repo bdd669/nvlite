@@ -1,2 +1,2 @@
-# 批处理必须是 CRLF，否则 Windows 上会出各种怪问题
-*.bat text eol=crlf
+# 禁用换行归一化，确保 raw 直链与 zip 都能直接拿到 CRLF 字节
+*.bat -text
