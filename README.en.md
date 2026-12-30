@@ -151,6 +151,24 @@ Windows 11 x64, NanaZip (Microsoft Store version) as the extractor.
 branches have their argument syntax researched and the code written, but none of them was
 exercised against an actual NVIDIA package. If one fails, use NanaZip.
 
+## Optional: GPU global profile tuning (untested)
+
+`gpu-tune/` provides standalone, opt-in global driver profile scripts (targeted at **RTX 2060**). They require [NVIDIA Profile Inspector](https://github.com/Orbmu2k/nvidiaProfileInspector/releases) (the scripts never download anything automatically).
+
+- **How to run**: Place `nvidiaProfileInspector.exe` from the official Releases page into `gpu-tune/`, then right-click `gpu-tune\Optimize_GPU.bat` and run as administrator. It exports a backup (`backup_before_opt.nip`) via `-exportCustomized` first and refuses to modify anything if no new backup file is created, then imports `NVLITE_Global_Perf.nip`.
+- **How to undo**: Right-click `gpu-tune\Restore_GPU.bat` and run as administrator to re-import `backup_before_opt.nip`. If those 5 settings were pure driver defaults before running (absent from the backup), open NPI, select `Base Profile`, and click `Restore defaults` to clear them completely.
+- **Changed settings (`Base Profile` global only, no per-game profiles)**:
+
+| Setting | SettingID | Value | Rationale & tradeoff |
+|---|---|---|---|
+| Preferred refresh rate | `6600001` (`0x0064B541`) | `1` (Highest available) | Avoids fullscreen games opening below monitor max refresh rate |
+| Maximum pre-rendered frames | `8102046` (`0x007BA09E`) | `1` | Caps DX9/11 frame queue to 1 (avoids legacy `0x0005F543` rejected by some newer drivers) |
+| Shader disk cache maximum size | `11306135` (`0x00AC8497`) | `102400` (100 GB) | Reduces cache eviction stutter while keeping a bounded cap |
+| Texture filtering - Quality | `13510289` (`0x00CE2691`) | `20` (High performance) | Relaxes filtering quality slightly for lower filtering cost |
+| Power management mode | `274197361` (`0x1057EB71`) | `1` (Prefer maximum performance) | Reduces downclocking between scenes; **increases idle power draw** |
+
+- **Status**: The scripts and `.nip` file have **not been tested on real hardware yet**; no FPS gain is claimed.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

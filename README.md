@@ -140,6 +140,24 @@ Windows 11 x64，解压器用 NanaZip（Microsoft Store 版）。
 **除了 NanaZip，其他解压器都没有在真机上跑过。** 7-Zip、Bandizip、WinRAR 这三条分支
 的参数语法查过资料，代码也写了，但没用真实的 NVIDIA 包验证过。失败就直接换 NanaZip。
 
+## 可选：GPU 全局驱动优化（未真机实测）
+
+`gpu-tune/` 目录下提供一套独立、默认不运行的全局驱动配置脚本（面向 **RTX 2060** 目标机），依赖官方 [NVIDIA Profile Inspector](https://github.com/Orbmu2k/nvidiaProfileInspector/releases)（脚本不会自动下载）。
+
+- **怎么跑**：从官方 Releases 下载 `nvidiaProfileInspector.exe` 放到 `gpu-tune/` 目录，右键以管理员身份运行 `gpu-tune\Optimize_GPU.bat`。脚本会先调用 `-exportCustomized` 生成 `backup_before_opt.nip`，未检测到新备份文件就拒绝修改；备份成功后导入 `NVLITE_Global_Perf.nip`。
+- **怎么撤销**：右键以管理员身份运行 `gpu-tune\Restore_GPU.bat` 导回 `backup_before_opt.nip`。若优化前这 5 项全是驱动默认（备份里不含它们），请再打开 NPI 选中 `Base Profile` 点工具栏 `Restore defaults` 彻底清回默认。
+- **改了哪些项（仅 `Base Profile` 全局，不按游戏单独配）**：
+
+| 项 | SettingID | 值 | 说明与代价 |
+|---|---|---|---|
+| Preferred refresh rate | `6600001` (`0x0064B541`) | `1`（最高可用） | 防止全屏游戏误用低刷新率 |
+| Maximum pre-rendered frames | `8102046` (`0x007BA09E`) | `1` | DX9/11 下限制预渲染队列为 1 帧（替代新版驱动已报未知的旧 `0x0005F543`） |
+| Shader disk cache maximum size | `11306135` (`0x00AC8497`) | `102400`（100 GB） | 减少缓存频繁淘汰带来的编译卡顿，上限可防无限膨胀 |
+| Texture filtering - Quality | `13510289` (`0x00CE2691`) | `20`（高性能） | 放宽纹理过滤精度换较低过滤开销，画质略有妥协 |
+| Power management mode | `274197361` (`0x1057EB71`) | `1`（最高性能优先） | 减少场景间隙降频，**代价是待机功耗明显升高** |
+
+- **测试状态**：脚本和 `.nip` 均**尚未真机实测**，也不声称提升多少帧。
+
 ## 许可
 
 MIT，见 [LICENSE](LICENSE)。

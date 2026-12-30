@@ -90,9 +90,7 @@ set "RC=%errorlevel%"
 
 :x_done
 >>"%LOG%" echo [RC] %RC%
-if "%ZM%"=="7z" if "%RC%"=="1" echo [警告] 解压器返回警告码 1，详见日志: "%LOG%"
-if "%ZM%"=="7z" if not "%RC%"=="0" if not "%RC%"=="1" goto :x_fail
-if not "%ZM%"=="7z" if not "%RC%"=="0" goto :x_fail
+if not "%RC%"=="0" goto :x_fail
 
 rem for 的 DO 子句只解析一次，必须逐行追加校验
 set "MISS="
