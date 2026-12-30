@@ -7,6 +7,8 @@
 
 [English](README.en.md)
 
+> **当前版本：v1.0**（按原脚本重写的干净版，旧 v4.x 停止维护；v1.0 尚未真机测试）。
+>
 > **这个项目的代码是 AI 写的。** 测过什么、没测过什么、有哪些风险，都写在
 > [DISCLAIMER.md](DISCLAIMER.md) 里。用之前建议看一眼。
 
@@ -25,11 +27,8 @@ NVIDIA 的驱动包越做越大，里面塞了 App、遥测、自动更新器、
 
 1. 把官方 NVIDIA 驱动 `.exe` 拖到 `NVLITE.bat` 上
 2. 等一两分钟
-3. 打开它生成的文件夹（名字类似 `621.40-Desktop-Win11`；Studio 版 `-nsd-` 包为 `621.40-Studio-Desktop-Win11`）
+3. 打开它生成的文件夹（名字类似 `621.40-Desktop-Win11`）
 4. 双击里面的 `Setup.exe`
-
-第 4 步还有一个可选脚本 `Install_Silent.bat`（右键以管理员身份运行），**但尚未实测**；
-出问题时只有退出码没有对话框，平时建议直接用 `Setup.exe`。
 
 驱动包是 7-Zip 自解压格式，所以需要装下面任意一个：
 
@@ -65,25 +64,24 @@ HDAudio             HDMI/DP 音频     （可选，见配置）
 - 自动更新器
 - Ansel
 
+不保留 PPC（USB Type-C 驱动）；带 USB-C / VirtualLink 接口的老卡如需该驱动，请用官方完整包。
+
 另外还有一步过滤：删掉 `setup.cfg` 里指向许可协议网页的声明。那些网页在 NVIDIA App 的
 目录里，我们不解压它，留着这些声明会让安装器去找不存在的文件然后失败。
 
 ## 配置
 
-脚本顶部三个变量：
+脚本顶部两个变量：
 
 ```bat
 set "REQ=Display.Driver NVI2 setup.exe setup.cfg ListDevices.txt"
 set "EXTRA=PhysX HDAudio EULA.txt"
-set "DROP="
-set "DROPDIR="
 ```
 
 想再省点空间就改 `EXTRA`。去掉 `PhysX` 省约 50 MB（只有少数老游戏用 GPU 物理）。去掉
 `HDAudio` 省约 20 MB（只有用显示器或电视喇叭出声才需要，耳机和桌面音箱不走这个）。
 
-**`DROP` 和 `DROPDIR` 保持空。** 我试过删 `Display.Driver` 里的文件，不行。删掉
-`NvCamera` 之后安装器在"系统"检查阶段直接报"所需文件丢失"，装不下去。具体过程写在
+**不要删除 `Display.Driver` 内部文件。** 之前试过删掉 `NvCamera`，安装器在"系统"检查阶段直接报"所需文件丢失"，装不下去。具体过程写在
 [docs/technical-notes-zh.md](docs/technical-notes-zh.md)。
 
 ## 关于控制面板
@@ -126,10 +124,11 @@ set "DROPDIR="
 
 - **只支持 `.exe`**，不支持 `.zip`。
 
-- **路径限制**：默认 `DROP` 为空时，驱动包路径可以包含圆括号；只有在手动启用 `DROP` 后，
-  `for /f` 解析 `('...')` 里的命令才可能因右括号提前结束循环头。空格、中文、`&`、`!` 都没问题。
+- **路径限制**：本脚本不设 `DROP`，不含 `for /f` 遍历目录逻辑。空格、圆括号、中文、`&`、`!` 已按无延迟展开和加引号处理，但 v1.0 尚未真机测试。
 
 ## 实测过的
+
+以下为 [DISCLAIMER.md](DISCLAIMER.md) 中记录的既有测试（v1.0 重写版尚未真机测试）：
 
 | 驱动版本 | 包 | 结果 |
 |---|---|---|

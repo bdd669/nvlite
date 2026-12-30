@@ -7,6 +7,8 @@ extract, containing the driver, the installer, and nothing else.
 
 [中文说明](README.md)
 
+> **Current version: v1.0** (clean rewrite from the original script; v4.x is no longer maintained; v1.0 has not been tested on real hardware yet).
+>
 > **This code was written by AI.** What has been tested, what hasn't, and what can go wrong
 > is all in [DISCLAIMER.md](DISCLAIMER.md). Worth a look before you run it.
 
@@ -25,12 +27,8 @@ unaltered, signed binary from NVIDIA's own package.
 
 1. Drag the official NVIDIA driver `.exe` onto `NVLITE.bat`
 2. Wait a minute or two
-3. Open the folder it created (`621.40-Desktop-Win11`, or `621.40-Studio-Desktop-Win11` for `-nsd-` Studio packages)
+3. Open the folder it created (`621.40-Desktop-Win11`)
 4. Run `Setup.exe` inside it
-
-Step 4 also has an optional script, `Install_Silent.bat` (right-click, run as administrator),
-but it has not been tested. When it goes wrong you only get an exit code and no dialog, so
-sticking to `Setup.exe` is recommended.
 
 You need one of these installed, because the driver package is a 7-Zip self-extractor:
 
@@ -67,28 +65,28 @@ The whole extraction is limited to the list above, so these are never decompress
 - the auto-updater
 - Ansel
 
+PPC (USB Type-C driver) is not kept; older cards with a USB-C / VirtualLink port that need it should use the full official package.
+
 There is also a post-extraction filter that removes consent-page declarations from
 `setup.cfg`. Those declarations point at HTML files inside NVIDIA App's folder, which we
 don't extract, and leaving them in makes the installer fail looking for missing files.
 
 ## Config
 
-Three variables near the top:
+Two variables near the top:
 
 ```bat
 set "REQ=Display.Driver NVI2 setup.exe setup.cfg ListDevices.txt"
 set "EXTRA=PhysX HDAudio EULA.txt"
-set "DROP="
-set "DROPDIR="
 ```
 
 `EXTRA` is where you trim further. Drop `PhysX` to save about 50 MB (only a handful of older
 games use GPU physics). Drop `HDAudio` to save about 20 MB (only matters if you play sound
 through monitor or TV speakers — headphones and desktop speakers don't use it).
 
-**Leave `DROP` and `DROPDIR` empty.** I've tried deleting files inside `Display.Driver` and
-it does not work. Removing `NvCamera` made the installer abort with "required files are
-missing" during its System check. Details in [docs/technical-notes-zh.md](docs/technical-notes-zh.md).
+**Do not delete files inside `Display.Driver`.** Removing `NvCamera` previously made the
+installer abort with "required files are missing" during its System check. Details in
+[docs/technical-notes-zh.md](docs/technical-notes-zh.md).
 
 ## The Control Panel situation
 
@@ -134,11 +132,13 @@ working and games can run slower when plugged in. Use the official package inste
 
 - **Only `.exe` packages.** Not `.zip`.
 
-- **Path limitation.** With the default empty `DROP`, the driver package path may contain
-  parentheses. Only after you enable `DROP` can a closing paren break the `for /f` command
-  parser. Spaces, Chinese characters, `&` and `!` are fine either way.
+- **Path limitation.** This script has no `DROP` directory walk. Paths with spaces,
+  parentheses, Chinese characters, `&` and `!` are quoted with delayed expansion disabled,
+  but v1.0 has not been tested on real hardware yet.
 
 ## Tested
+
+Existing records from [DISCLAIMER.md](DISCLAIMER.md) (the v1.0 rewrite itself has not been tested on real hardware yet):
 
 | Driver | Package | Result |
 |---|---|---|
