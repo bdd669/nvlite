@@ -151,8 +151,8 @@ Windows 11 x64，解压器用 NanaZip（Microsoft Store 版）。
 | 项 | SettingID | 值 | 说明与代价 |
 |---|---|---|---|
 | Preferred refresh rate | `6600001` (`0x0064B541`) | `1`（最高可用） | 防止全屏游戏误用低刷新率 |
-| Maximum pre-rendered frames | `8102046` (`0x007BA09E`) | `1` | DX9/11 下限制预渲染队列为 1 帧（替代新版驱动已报未知的旧 `0x0005F543`） |
-| Shader disk cache maximum size | `11306135` (`0x00AC8497`) | `102400`（100 GB） | 减少缓存频繁淘汰带来的编译卡顿，上限可防无限膨胀 |
+| Maximum pre-rendered frames | `8102046` (`0x007BA09E`) | `1` | 对应“低延迟模式：开”（DX9/11 下限制预渲染队列为 1 帧，替代新版驱动已报未知的旧 `0x0005F543`） |
+| Shader disk cache maximum size | `11306135` (`0x00AC8497`) | `10240`（10 GB） | 减少缓存频繁淘汰带来的编译卡顿，上限可防无限膨胀 |
 | Texture filtering - Quality | `13510289` (`0x00CE2691`) | `20`（高性能） | 放宽纹理过滤精度换较低过滤开销，画质略有妥协 |
 | Power management mode | `274197361` (`0x1057EB71`) | `1`（最高性能优先） | 减少场景间隙降频，**代价是待机功耗明显升高** |
 

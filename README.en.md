@@ -162,8 +162,8 @@ exercised against an actual NVIDIA package. If one fails, use NanaZip.
 | Setting | SettingID | Value | Rationale & tradeoff |
 |---|---|---|---|
 | Preferred refresh rate | `6600001` (`0x0064B541`) | `1` (Highest available) | Avoids fullscreen games opening below monitor max refresh rate |
-| Maximum pre-rendered frames | `8102046` (`0x007BA09E`) | `1` | Caps DX9/11 frame queue to 1 (avoids legacy `0x0005F543` rejected by some newer drivers) |
-| Shader disk cache maximum size | `11306135` (`0x00AC8497`) | `102400` (100 GB) | Reduces cache eviction stutter while keeping a bounded cap |
+| Maximum pre-rendered frames | `8102046` (`0x007BA09E`) | `1` | Equivalent to Low Latency Mode: On (caps DX9/11 frame queue to 1; avoids legacy `0x0005F543` rejected by some newer drivers) |
+| Shader disk cache maximum size | `11306135` (`0x00AC8497`) | `10240` (10 GB) | Reduces cache eviction stutter while keeping a bounded cap |
 | Texture filtering - Quality | `13510289` (`0x00CE2691`) | `20` (High performance) | Relaxes filtering quality slightly for lower filtering cost |
 | Power management mode | `274197361` (`0x1057EB71`) | `1` (Prefer maximum performance) | Reduces downclocking between scenes; **increases idle power draw** |
 

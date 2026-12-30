@@ -37,12 +37,6 @@ for %%A in ("%Z%") do set "ZN=%%~nxA"
 if /i "%ZN%"=="bz.exe" set "ZM=bz"
 if /i "%ZN%"=="WinRAR.exe" set "ZM=rar"
 
-rem 环境变量替代原脚本 PowerShell 调用，避免原 tokens=2 取到空值
-set "TH=%NUMBER_OF_PROCESSORS%"
-if not defined TH set "TH=4"
-if %TH% LSS 1 set "TH=4"
-if %TH% GTR 8 set "TH=8"
-
 for %%A in ("%P%") do set "FN=%%~nA"
 for %%A in ("%P%") do set "OUTP=%%~dpA"
 set "VER=%FN%"
@@ -73,7 +67,7 @@ rem 分别取 errorlevel，避免 goto 干扰返回值
 if "%ZM%"=="bz" goto :x_bz
 if "%ZM%"=="rar" goto :x_rar
 rem 7z 系（7-Zip 未真机验证），直接调用以捕获退出码和日志
-"%Z%" x "%P%" -o"%OUT%" %REQ% %EXTRA% -aoa -mmt=%TH% >>"%LOG%" 2>&1
+"%Z%" x "%P%" -o"%OUT%" %REQ% %EXTRA% -aoa -mmt=on >>"%LOG%" 2>&1
 set "RC=%errorlevel%"
 goto :x_done
 
